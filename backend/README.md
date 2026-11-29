@@ -48,7 +48,9 @@ The request-handling layer uses synchronous SQLAlchemy sessions. If an environme
 
 ## Deploy the API to Vercel
 
-Create a Vercel project from this repository and set its Root Directory to `backend`. The Vercel Python runtime loads the FastAPI application from `app.main:app`. Connect a managed PostgreSQL provider from the Vercel Marketplace and configure these Production environment variables:
+Create a Vercel project from this repository and set its Root Directory to `backend`. The Vercel Python runtime loads the FastAPI application from `app.main:app`; `vercel.json` places the function in Frankfurt (`fra1`) near the managed database.
+
+Connect a managed PostgreSQL provider from the Vercel Marketplace. For the Neon connection, `DATABASE_URL` is injected automatically; configure the remaining Production environment variables:
 
 - `DATABASE_URL`: the provider's PostgreSQL connection string. Plain `postgresql://` and `postgresql+asyncpg://` URLs are normalized to the installed synchronous psycopg driver.
 - `JWT_SECRET`: a unique random value of at least 32 characters.
