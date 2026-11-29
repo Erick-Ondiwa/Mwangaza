@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import secrets
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Date, DateTime, Numeric, select, func
 from sqlalchemy.exc import IntegrityError
@@ -231,6 +232,35 @@ def _risk_response(row: dict) -> RiskLoanRead:
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.post("/api/v1/_bootstrap/admin", response_model=UserRead, status_code=201)
+def bootstrap_admin(
+    payload: UserCreate,
+    token: str | None = Header(default=None, alias="X-Admin-Bootstrap-Token"),
+    db: Session = Depends(get_db),
+) -> AppUser:
+    expected_token = config.ADMIN_BOOTSTRAP_TOKEN
+    if len(expected_token) < 32 or token is None or not secrets.compare_digest(expected_token, token):
+        raise HTTPException(status_code=404, detail="Not found.")
+    if payload.role != "admin" or payload.branch_id is not None:
+        raise HTTPException(status_code=422, detail="Bootstrap only creates an unassigned administrator.")
+    if db.scalar(select(AppUser.id).where(AppUser.role == "admin")) is not None:
+        raise HTTPException(status_code=409, detail="An administrator already exists.")
+
+    user = AppUser(
+        username=payload.username,
+        password_hash=hash_password(payload.password),
+        role="admin",
+        branch_id=None,
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Username already exists.") from exc
+    return user
 
 
 @app.post("/api/v1/auth/login", response_model=TokenResponse)
