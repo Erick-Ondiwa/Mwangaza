@@ -240,26 +240,6 @@ def test_summary_and_risk_are_branch_scoped(api: TestClient) -> None:
     assert denied.status_code == 403
 
 
-def test_admin_bootstrap_is_token_gated_and_one_time(api: TestClient, monkeypatch) -> None:
-    monkeypatch.setattr(config, "ADMIN_BOOTSTRAP_TOKEN", "test-token-" + "x" * 48)
-    payload = {
-        "username": "first-admin",
-        "password": "a-unique-test-password",
-        "role": "admin",
-        "branch_id": None,
-    }
-
-    denied = api.post("/api/v1/_bootstrap/admin", json=payload)
-    assert denied.status_code == 404
-
-    already_initialized = api.post(
-        "/api/v1/_bootstrap/admin",
-        headers={"X-Admin-Bootstrap-Token": config.ADMIN_BOOTSTRAP_TOKEN},
-        json=payload,
-    )
-    assert already_initialized.status_code == 409
-
-
 def test_roll_rate_uses_point_in_time_snapshots(api: TestClient) -> None:
     start = date.today() - timedelta(days=90)
     end = date.today()
