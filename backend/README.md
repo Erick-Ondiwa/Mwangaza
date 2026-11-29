@@ -46,6 +46,16 @@ $env:DATABASE_URL = 'postgresql+psycopg://user:password@localhost:5432/sacco_int
 
 The request-handling layer uses synchronous SQLAlchemy sessions. If an environment URL is supplied with the asynchronous `postgresql+asyncpg` driver prefix, configuration normalizes only the driver to the installed synchronous `postgresql+psycopg` driver while preserving the URL's other connection options.
 
+## Deploy the API to Vercel
+
+Create a Vercel project from this repository and set its Root Directory to `backend`. The Vercel Python runtime loads the FastAPI application from `app.main:app`. Connect a managed PostgreSQL provider from the Vercel Marketplace and configure these Production environment variables:
+
+- `DATABASE_URL`: the provider's PostgreSQL connection string. Plain `postgresql://` and `postgresql+asyncpg://` URLs are normalized to the installed synchronous psycopg driver.
+- `JWT_SECRET`: a unique random value of at least 32 characters.
+- `FRONTEND_ORIGINS`: the exact HTTPS origin of the deployed frontend.
+
+The database schema is initialized by the application on startup. Create the first administrator using `scripts\bootstrap_admin.py` with `ADMIN_USERNAME` and `ADMIN_PASSWORD` set, and load demo CSVs with `scripts\load_demo_data.py` if desired. The optional assistant requires an externally reachable OpenAI-compatible model endpoint; its local default is not available from Vercel Functions.
+
 `scripts\migrate.py` creates any missing tables from the SQLAlchemy models and installs the database-specific row-level security and append-only audit rules. It is safe to rerun for initial setup; it does not alter existing columns or replace a versioned migration system. PostgreSQL startup also ensures these database policies are enabled. Use an application database role with only the permissions the service needs, protect credentials, and use TLS for any non-local connection. Use versioned migrations for future schema changes before production upgrades.
 
 OpenAPI docs are available at `http://127.0.0.1:8000/docs`. Create additional branch-assigned users via `POST /api/v1/admin/users`; roles are `admin`, `analyst`, and `loan_officer`. Non-admin users must have a branch assignment. The initial admin is created only by `scripts/bootstrap_admin.py` from environment-provided credentials.

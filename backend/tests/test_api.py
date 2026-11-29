@@ -403,14 +403,19 @@ def test_assistant_fails_explicitly_without_local_model_configuration(
     assert "AI_BASE_URL" in response.json()["detail"]
 
 
-def test_asyncpg_database_url_is_normalized_for_sync_sqlalchemy() -> None:
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "postgresql+asyncpg://app:secret%40pass@example.test:5432/sacco?sslmode=require",
+        "postgresql://app:secret%40pass@example.test:5432/sacco?sslmode=require",
+    ],
+)
+def test_postgresql_database_url_is_normalized_for_sync_sqlalchemy(database_url: str) -> None:
     from sqlalchemy.engine import make_url
 
     from app.config import normalize_database_url
 
-    normalized = normalize_database_url(
-        "postgresql+asyncpg://app:secret%40pass@example.test:5432/sacco?sslmode=require"
-    )
+    normalized = normalize_database_url(database_url)
     parsed = make_url(normalized)
     assert parsed.drivername == "postgresql+psycopg"
     assert parsed.password == "secret@pass"

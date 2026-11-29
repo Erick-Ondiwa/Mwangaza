@@ -16,6 +16,10 @@ By default, the app calls `http://127.0.0.1:8000`. Set `VITE_API_BASE_URL` in `.
 
 Start the API and create an administrator as described in [the backend guide](../backend/README.md). Sign in with those configured credentials. The frontend stores the expiring bearer token in `sessionStorage`.
 
+## Deploy to Vercel
+
+Create a separate Vercel project from this repository with Root Directory set to `frontend`. Set the Production environment variable `VITE_API_BASE_URL` to the deployed backend's HTTPS origin, then redeploy. Add the frontend's HTTPS origin to the backend's `FRONTEND_ORIGINS` environment variable.
+
 ## Connected workflows
 
 - Sign-in and role-aware branch selection.

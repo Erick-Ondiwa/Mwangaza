@@ -8,7 +8,7 @@ load_dotenv()
 
 def normalize_database_url(database_url: str) -> str:
     parsed = make_url(database_url)
-    if parsed.drivername != "postgresql+asyncpg":
+    if parsed.drivername not in {"postgresql", "postgresql+asyncpg"}:
         return database_url
     return parsed.set(drivername="postgresql+psycopg").render_as_string(hide_password=False)
 
