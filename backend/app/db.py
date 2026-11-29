@@ -23,7 +23,6 @@ def get_db() -> Generator[Session, None, None]:
 def create_schema() -> None:
     from app import models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
     if engine.dialect.name == "postgresql":
         scoped_tables = (
             "members",
@@ -36,6 +35,8 @@ def create_schema() -> None:
             "loan_delinquency_snapshots",
         )
         with engine.begin() as connection:
+            connection.execute(text("SELECT pg_advisory_xact_lock(72918420355411)"))
+            Base.metadata.create_all(bind=connection)
             for table in scoped_tables:
                 connection.execute(text(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY'))
                 connection.execute(text(f'ALTER TABLE "{table}" FORCE ROW LEVEL SECURITY'))
@@ -76,6 +77,7 @@ def create_schema() -> None:
                 )
             )
     elif engine.dialect.name == "sqlite":
+        Base.metadata.create_all(bind=engine)
         with engine.begin() as connection:
             connection.execute(
                 text(
